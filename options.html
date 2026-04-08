@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Clear Domain Data - Settings</title>
+  <style>
+    :root {
+      --bg: #ffffff;
+      --fg: #1a1a1a;
+      --fg-secondary: #555;
+      --fg-muted: #999;
+      --border: #ccc;
+      --border-light: #eee;
+      --surface: #f5f5f5;
+      --surface-hover: #e8e8e8;
+      --help-bg: #f7f7f7;
+      --help-border: #e8e8e8;
+      --danger: #d44;
+      --success: #2a7;
+      --clear-bg: #e8f4f0;
+      --clear-hover: #d0ebe3;
+      --clear-border: #9dd;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #1e1e2e;
+        --fg: #cdd6f4;
+        --fg-secondary: #a6adc8;
+        --fg-muted: #6c7086;
+        --border: #45475a;
+        --border-light: #313244;
+        --surface: #313244;
+        --surface-hover: #45475a;
+        --help-bg: #181825;
+        --help-border: #313244;
+        --danger: #f38ba8;
+        --success: #a6e3a1;
+        --clear-bg: #1e3a2f;
+        --clear-hover: #2a5040;
+        --clear-border: #45675a;
+      }
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      max-width: 520px;
+      margin: 2rem auto;
+      padding: 0 1rem;
+      color: var(--fg);
+      background: var(--bg);
+    }
+    h1 { font-size: 1.3rem; margin-bottom: 0.25rem; }
+    h2 { font-size: 1rem; margin-top: 1.5rem; color: var(--fg-secondary); }
+    p, li { color: var(--fg-secondary); font-size: 0.9rem; line-height: 1.5; }
+
+    /* Add domain form */
+    .add-row {
+      display: flex;
+      gap: 0.4rem;
+      margin-bottom: 0.75rem;
+    }
+    .add-row input {
+      flex: 1;
+      padding: 0.4rem 0.6rem;
+      font-size: 0.95rem;
+      font-family: monospace;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      background: var(--bg);
+      color: var(--fg);
+    }
+    .add-row input.invalid { border-color: var(--danger); }
+    .add-row button {
+      padding: 0.4rem 1rem;
+      font-size: 0.9rem;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      background: var(--surface);
+      color: var(--fg);
+      white-space: nowrap;
+    }
+    .add-row button:hover { background: var(--surface-hover); }
+
+    .validation-msg {
+      color: var(--danger);
+      font-size: 0.8rem;
+      margin: -0.5rem 0 0.5rem 0;
+      min-height: 1.1em;
+    }
+
+    /* Action bar */
+    .action-bar {
+      display: flex;
+      gap: 0.5rem;
+      margin-bottom: 0.75rem;
+      flex-wrap: wrap;
+    }
+    .action-bar button {
+      padding: 0.4rem 0.8rem;
+      font-size: 0.85rem;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      background: var(--surface);
+      color: var(--fg);
+    }
+    .action-bar button:hover { background: var(--surface-hover); }
+    .clear-all-btn {
+      background: var(--clear-bg) !important;
+      border-color: var(--clear-border) !important;
+    }
+    .clear-all-btn:hover { background: var(--clear-hover) !important; }
+
+    /* Domain list */
+    .domain-list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+    }
+    .domain-list li {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.35rem 0.5rem;
+      border-bottom: 1px solid var(--border-light);
+      font-family: monospace;
+      font-size: 0.95rem;
+      color: var(--fg);
+    }
+    .domain-list li:hover { background: var(--surface); }
+    .domain-actions {
+      display: flex;
+      gap: 0.3rem;
+      align-items: center;
+    }
+    .domain-list .clear-btn {
+      background: none;
+      border: 1px solid var(--clear-border);
+      color: var(--fg-secondary);
+      cursor: pointer;
+      font-size: 0.75rem;
+      padding: 0.15rem 0.45rem;
+      border-radius: 3px;
+    }
+    .domain-list .clear-btn:hover { background: var(--clear-bg); color: var(--fg); }
+    .domain-list .clear-btn.clearing {
+      opacity: 0.5;
+      cursor: wait;
+    }
+    .domain-list .clear-btn.done {
+      color: var(--success);
+      border-color: var(--success);
+    }
+    .domain-list .remove-btn {
+      background: none;
+      border: none;
+      color: var(--fg-muted);
+      cursor: pointer;
+      font-size: 1.1rem;
+      padding: 0 0.3rem;
+      line-height: 1;
+    }
+    .domain-list .remove-btn:hover { color: var(--danger); }
+
+    .empty-msg {
+      color: var(--fg-muted);
+      font-style: italic;
+      font-size: 0.9rem;
+      padding: 0.5rem 0;
+    }
+
+    /* Status message */
+    .status-msg {
+      font-size: 0.85rem;
+      min-height: 1.2em;
+      margin-bottom: 0.5rem;
+      transition: opacity 0.3s;
+    }
+    .status-msg.success { color: var(--success); }
+    .status-msg.error { color: var(--danger); }
+
+    /* Help section */
+    .help {
+      margin-top: 1.5rem;
+      padding: 0.75rem 1rem;
+      background: var(--help-bg);
+      border-radius: 6px;
+      border: 1px solid var(--help-border);
+    }
+    .help h2 { margin-top: 0; }
+    .help ul { padding-left: 1.2rem; margin: 0.3rem 0; }
+    .help li { margin-bottom: 0.25rem; }
+    kbd {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 3px;
+      padding: 0.1rem 0.35rem;
+      font-size: 0.85rem;
+      font-family: inherit;
+    }
+
+    /* Hidden file input */
+    #import-file { display: none; }
+  </style>
+</head>
+<body>
+  <h1>Clear Domain Data</h1>
+  <p>Add domains below. Press <kbd id="hotkey-display">F9</kbd> or use the buttons to clear cookies and site data.</p>
+
+  <h2>Domains</h2>
+  <div class="add-row">
+    <input type="text" id="domain-input" placeholder="example.com" autocomplete="off" spellcheck="false">
+    <button id="add-btn">Add</button>
+  </div>
+  <div class="validation-msg" id="validation-msg"></div>
+
+  <div class="action-bar">
+    <button id="clear-all-btn" class="clear-all-btn" disabled>Clear All</button>
+    <button id="export-btn" disabled>Export</button>
+    <button id="import-btn">Import</button>
+    <input type="file" id="import-file" accept=".json">
+  </div>
+  <div class="status-msg" id="status-msg"></div>
+
+  <ul class="domain-list" id="domain-list"></ul>
+  <div class="empty-msg" id="empty-msg" style="display:none;">No domains configured. Add a domain above to get started.</div>
+
+  <div class="help">
+    <h2>How it works</h2>
+    <ul>
+      <li>Enter <strong>base domains only</strong> — e.g. <code>example.com</code>, not <code>https://example.com</code></li>
+      <li>Subdomains are matched automatically — <code>example.com</code> covers <code>*.example.com</code></li>
+      <li><kbd id="hotkey-display-2">F9</kbd> clears cookies, localStorage, indexedDB, service workers, and cache for <strong>all</strong> listed domains</li>
+      <li>Use the <strong>Clear</strong> button next to a domain to clear just that one</li>
+      <li>No other browsing data is affected</li>
+    </ul>
+    <p style="margin-top:0.75rem; font-size:0.8rem; color:var(--fg-muted);">
+      You can change the keyboard shortcut in Firefox: <code>about:addons</code> → ⚙ → Manage Extension Shortcuts
+    </p>
+  </div>
+
+  <script src="options.js"></script>
+</body>
+</html>
