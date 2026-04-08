@@ -1,7 +1,7 @@
 {
   "manifest_version": 2,
   "name": "Clear Domain Data",
-  "version": "1.0.0",
+  "version": "0.0.1",
   "description": "Configure a list of domains, then press F9 (or use the toolbar button) to clear cookies and site data for those domains.",
   "permissions": [
     "cookies",
