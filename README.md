@@ -16,7 +16,7 @@ A Firefox extension that clears cookies and site data for a configurable list of
 
 ### From Firefox Add-ons (AMO)
 
-*(Coming soon)*
+Install from the [Firefox Add-ons page](https://addons.mozilla.org/en-US/firefox/addon/clear-domain-data/).
 
 ### From Source
 
@@ -48,15 +48,36 @@ Go to `about:addons` → ⚙ (gear icon) → **Manage Extension Shortcuts** to c
 
 **This extension does not transmit any data externally.** All operations are local cookie and storage deletion.
 
-## Building
+## Development
+
+### Linting
 
 ```bash
-# Package for AMO submission
-zip -r clear-domain-data.zip manifest.json background.js options.html options.js icons/ LICENSE README.md
-
-# Lint with Mozilla's web-ext tool
-npx web-ext lint
+npx web-ext lint --self-hosted
 ```
+
+### Building
+
+```bash
+npx web-ext build
+```
+
+This produces a `.zip` in `web-ext-artifacts/`.
+
+### CI/CD
+
+- **Pull requests** are linted automatically via GitHub Actions (`web-ext lint`).
+- **Releases** are created via the [Release workflow](../../actions/workflows/release.yml) (manual dispatch). It lints, builds the zip, bumps the version in `manifest.json`, tags the commit, and creates a GitHub Release with the artifact.
+
+### Publishing to AMO
+
+1. Download the `.zip` from the [latest GitHub Release](../../releases/latest)
+2. Go to the [AMO Developer Hub](https://addons.mozilla.org/developers/)
+3. Select **Clear Domain Data** → **Upload New Version**
+4. Upload the `.zip`, fill in release notes, and submit for review
+
+> To automate AMO submission, you can use `web-ext sign` with API credentials.
+> See the [web-ext docs](https://extensionworkshop.com/documentation/develop/web-ext-command-reference/#web-ext-sign) for details.
 
 ## License
 

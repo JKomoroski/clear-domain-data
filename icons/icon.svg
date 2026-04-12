@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <defs>
+    <style>
+      .globe-fill { fill: #3B82F6; }
+      .globe-stroke { fill: none; stroke: #1E3A5F; stroke-width: 1.5; }
+      .sparkle { fill: #FBBF24; }
+    </style>
+  </defs>
+
+  <!-- Globe 3 (back, most faded, smallest) -->
+  <g opacity="0.2">
+    <circle class="globe-fill" cx="82" cy="64" r="26"/>
+    <circle class="globe-stroke" cx="82" cy="64" r="26"/>
+    <ellipse class="globe-stroke" cx="82" cy="64" rx="10" ry="26"/>
+    <line class="globe-stroke" x1="56" y1="64" x2="108" y2="64"/>
+  </g>
+
+  <!-- Globe 2 (middle, partially faded) -->
+  <g opacity="0.5">
+    <circle class="globe-fill" cx="58" cy="64" r="30"/>
+    <circle class="globe-stroke" cx="58" cy="64" r="30"/>
+    <ellipse class="globe-stroke" cx="58" cy="64" rx="12" ry="30"/>
+    <line class="globe-stroke" x1="28" y1="64" x2="88" y2="64"/>
+  </g>
+
+  <!-- Globe 1 (front, full opacity, largest) -->
+  <g opacity="1.0">
+    <circle class="globe-fill" cx="36" cy="64" r="32"/>
+    <circle class="globe-stroke" cx="36" cy="64" r="32"/>
+    <ellipse class="globe-stroke" cx="36" cy="64" rx="13" ry="32"/>
+    <line class="globe-stroke" x1="4" y1="64" x2="68" y2="64"/>
+  </g>
+
+  <!-- Sparkles at the vanish point -->
+  <!-- Star 1 (large) -->
+  <g class="sparkle" transform="translate(108, 44)">
+    <polygon points="0,-7 2,-2 7,0 2,2 0,7 -2,2 -7,0 -2,-2"/>
+  </g>
+  <!-- Star 2 (medium) -->
+  <g class="sparkle" transform="translate(118, 62)">
+    <polygon points="0,-5 1.5,-1.5 5,0 1.5,1.5 0,5 -1.5,1.5 -5,0 -1.5,-1.5"/>
+  </g>
+  <!-- Star 3 (small) -->
+  <g class="sparkle" transform="translate(104, 78)">
+    <polygon points="0,-4 1,-1 4,0 1,1 0,4 -1,1 -4,0 -1,-1"/>
+  </g>
+  <!-- Star 4 (tiny) -->
+  <g class="sparkle" transform="translate(116, 82)">
+    <polygon points="0,-3 0.8,-0.8 3,0 0.8,0.8 0,3 -0.8,0.8 -3,0 -0.8,-0.8"/>
+  </g>
+</svg>
