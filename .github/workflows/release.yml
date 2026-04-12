@@ -1,0 +1,65 @@
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to release (e.g. 1.0.0)"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      VERSION: ${{ github.event.inputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install web-ext
+        run: npm install -g web-ext
+
+      - name: Lint extension
+        run: web-ext lint --self-hosted
+
+      - name: Update version in manifest.json
+        run: jq --arg v "$VERSION" '.version = $v' manifest.json > tmp.json && mv tmp.json manifest.json
+
+      - name: Build extension
+        run: web-ext build
+
+      - name: Rename build artifact
+        run: mv web-ext-artifacts/*.zip "web-ext-artifacts/clear-domain-data-v${VERSION}.zip"
+
+      - name: Configure git user
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+
+      - name: Commit version bump
+        run: git add manifest.json && git commit -m "Release v${VERSION}"
+
+      - name: Create tag
+        run: git tag "v${VERSION}"
+
+      - name: Push commit and tag
+        run: git push origin master --tags
+
+      - name: Create GitHub Release
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "v${VERSION}" \
+            "web-ext-artifacts/clear-domain-data-v${VERSION}.zip" \
+            --title "v${VERSION}" \
+            --generate-notes \
+            --notes "Download the .zip and upload it to https://addons.mozilla.org/developers/ to publish to AMO."
