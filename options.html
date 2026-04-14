@@ -230,16 +230,16 @@
     <h2>How it works</h2>
     <ul>
       <li>Enter <strong>base domains only</strong> — e.g. <code>example.com</code>, not <code>https://example.com</code></li>
-      <li>Subdomains are matched automatically — <code>example.com</code> covers <code>*.example.com</code></li>
+      <li>Matching cookies are cleared across subdomains; site-data cleanup covers the entered domains and any hosts discovered from matching cookies</li>
       <li><kbd id="hotkey-display-2">F9</kbd> clears cookies, localStorage, indexedDB, service workers, and cache for <strong>all</strong> listed domains</li>
       <li>Use the <strong>Clear</strong> button next to a domain to clear just that one</li>
       <li>No other browsing data is affected</li>
     </ul>
     <p style="margin-top:0.75rem; font-size:0.8rem; color:var(--fg-muted);">
-      You can change the keyboard shortcut in Firefox: <code>about:addons</code> → ⚙ → Manage Extension Shortcuts
+      Manage the keyboard shortcut in your browser's extension shortcut settings. Firefox: <code>about:addons</code> → ⚙ → Manage Extension Shortcuts. Chromium browsers: open the extensions shortcuts page for your browser, such as <code>chrome://extensions/shortcuts</code> or <code>edge://extensions/shortcuts</code>.
     </p>
   </div>
 
-  <script src="options.js"></script>
+  <script type="module" src="options.js"></script>
 </body>
 </html>

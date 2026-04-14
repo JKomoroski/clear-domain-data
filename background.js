@@ -1,27 +1,91 @@
+const extensionApi = globalThis.browser ?? globalThis.chrome;
+const usesHostnameRemoval = typeof globalThis.browser !== "undefined";
+const NOTIFICATION_ICON = "icons/icon-48.png";
+
+function normalizeDomain(domain) {
+  return typeof domain === "string" ? domain.trim().toLowerCase() : "";
+}
+
+function normalizeDomains(domains) {
+  return [...new Set((domains || []).map(normalizeDomain).filter(Boolean))];
+}
+
+function normalizeCookieHostname(domain) {
+  return normalizeDomain(domain).replace(/^\./, "");
+}
+
+function addOriginVariants(hostname, originSet) {
+  if (!hostname) {
+    return;
+  }
+  originSet.add(`http://${hostname}`);
+  originSet.add(`https://${hostname}`);
+}
+
+function buildNotificationOptions(message) {
+  return {
+    type: "basic",
+    iconUrl: extensionApi.runtime.getURL(NOTIFICATION_ICON),
+    title: "Clear Domain Data",
+    message
+  };
+}
+
 async function getDomains() {
-  const result = await browser.storage.local.get("domains");
+  const result = await extensionApi.storage.local.get("domains");
   return result.domains || [];
 }
 
-async function clearDomains(domains) {
-  if (domains.length === 0) {
-    return { cookieCount: 0, errorCount: 0, domainCount: 0 };
-  }
-
+async function collectClearTargets(domains) {
+  const cookieHostnames = new Set(domains);
+  const origins = new Set();
+  const seenCookies = new Set();
   let cookieCount = 0;
   let errorCount = 0;
 
   for (const domain of domains) {
-    const cookies = await browser.cookies.getAll({ domain });
+    addOriginVariants(domain, origins);
+  }
+
+  for (const domain of domains) {
+    const cookies = await extensionApi.cookies.getAll({ domain });
     for (const cookie of cookies) {
-      const protocol = cookie.secure ? "https://" : "http://";
-      const url = protocol + cookie.domain.replace(/^\./, "") + cookie.path;
+      const cookieKey = [
+        cookie.storeId || "",
+        cookie.domain,
+        cookie.path,
+        cookie.name,
+        cookie.firstPartyDomain || "",
+        cookie.partitionKey ? JSON.stringify(cookie.partitionKey) : ""
+      ].join("\u0000");
+
+      if (seenCookies.has(cookieKey)) {
+        continue;
+      }
+      seenCookies.add(cookieKey);
+
+      const hostname = normalizeCookieHostname(cookie.domain);
+      cookieHostnames.add(hostname);
+      addOriginVariants(hostname, origins);
+
+      const url = `${cookie.secure ? "https://" : "http://"}${hostname}${cookie.path}`;
+      const removeDetails = {
+        url,
+        name: cookie.name
+      };
+
+      if (cookie.storeId) {
+        removeDetails.storeId = cookie.storeId;
+      }
+      if (cookie.firstPartyDomain) {
+        removeDetails.firstPartyDomain = cookie.firstPartyDomain;
+      }
+      if (cookie.partitionKey) {
+        removeDetails.partitionKey = cookie.partitionKey;
+      }
+
       try {
-        await browser.cookies.remove({
-          url,
-          name: cookie.name,
-          firstPartyDomain: cookie.firstPartyDomain || undefined
-        });
+        await extensionApi.cookies.remove(removeDetails);
         cookieCount++;
       } catch (e) {
         errorCount++;
@@ -30,9 +94,28 @@ async function clearDomains(domains) {
     }
   }
 
+  return {
+    cookieCount,
+    errorCount,
+    cookieHostnames: [...cookieHostnames],
+    origins: [...origins]
+  };
+}
+
+async function clearDomains(rawDomains) {
+  const domains = normalizeDomains(rawDomains);
+  if (domains.length === 0) {
+    return { cookieCount: 0, errorCount: 0, domainCount: 0 };
+  }
+
+  const clearTargets = await collectClearTargets(domains);
+  let errorCount = clearTargets.errorCount;
+
   try {
-    await browser.browsingData.remove(
-      { hostnames: domains },
+    await extensionApi.browsingData.remove(
+      usesHostnameRemoval
+        ? { hostnames: clearTargets.cookieHostnames }
+        : { origins: clearTargets.origins },
       {
         cookies: true,
         localStorage: true,
@@ -46,7 +129,11 @@ async function clearDomains(domains) {
     console.error("browsingData.remove failed:", e);
   }
 
-  return { cookieCount, errorCount, domainCount: domains.length };
+  return {
+    cookieCount: clearTargets.cookieCount,
+    errorCount,
+    domainCount: domains.length
+  };
 }
 
 function buildNotificationMessage({ cookieCount, errorCount, domainCount }) {
@@ -61,38 +148,41 @@ async function clearAllDomains() {
   const domains = await getDomains();
 
   if (domains.length === 0) {
-    browser.notifications.create("clear-result", {
-      type: "basic",
-      title: "Clear Domain Data",
-      message: "No domains configured — open extension settings to add domains."
-    });
+    await extensionApi.notifications.create(
+      "clear-result",
+      buildNotificationOptions("No domains configured — open extension settings to add domains.")
+    );
     return;
   }
 
   const result = await clearDomains(domains);
-  browser.notifications.create("clear-result", {
-    type: "basic",
-    title: "Clear Domain Data",
-    message: buildNotificationMessage(result)
-  });
+  await extensionApi.notifications.create("clear-result", buildNotificationOptions(buildNotificationMessage(result)));
 }
 
 // Listen for the F9 keyboard command
-browser.commands.onCommand.addListener((command) => {
+extensionApi.commands.onCommand.addListener((command) => {
   if (command === "clear-cookies") {
-    clearAllDomains();
+    clearAllDomains().catch((error) => {
+      console.error("Failed to clear configured domains:", error);
+    });
   }
 });
 
 // Toolbar icon click opens the options page
-browser.browserAction.onClicked.addListener(() => {
-  browser.runtime.openOptionsPage();
+extensionApi.action.onClicked.addListener(() => {
+  extensionApi.runtime.openOptionsPage();
 });
 
 // Handle messages from options page (per-domain clear)
-browser.runtime.onMessage.addListener((message) => {
-  if (message.action === "clear-domains") {
-    const domains = message.domains || [];
-    return clearDomains(domains);
+extensionApi.runtime.onMessage.addListener((message, sender, sendResponse) => {
+  if (message && message.action === "clear-domains") {
+    clearDomains(message.domains || [])
+      .then((result) => sendResponse({ ok: true, result }))
+      .catch((error) => {
+        console.error("Failed to clear requested domains:", error);
+        sendResponse({ ok: false, error: error.message });
+      });
+    return true;
   }
+  return false;
 });

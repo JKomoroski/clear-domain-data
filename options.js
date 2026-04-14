@@ -1,3 +1,4 @@
+const extensionApi = globalThis.browser ?? globalThis.chrome;
 const domainInput = document.getElementById("domain-input");
 const addBtn = document.getElementById("add-btn");
 const domainList = document.getElementById("domain-list");
@@ -29,13 +30,23 @@ function validateDomain(raw) {
 // --- Persistence ---
 
 async function saveDomains() {
-  await browser.storage.local.set({ domains });
+  await extensionApi.storage.local.set({ domains });
 }
 
 async function loadDomains() {
-  const result = await browser.storage.local.get("domains");
+  const result = await extensionApi.storage.local.get("domains");
   domains = result.domains || [];
   render();
+}
+
+function unwrapClearResponse(response) {
+  if (!response) {
+    throw new Error("No response from the extension background process.");
+  }
+  if (!response.ok) {
+    throw new Error(response.error || "Failed to clear domains.");
+  }
+  return response.result;
 }
 
 // --- Status ---
@@ -111,20 +122,23 @@ async function clearSingleDomain(domain, btn) {
   btn.classList.add("clearing");
   btn.textContent = "…";
   try {
-    const result = await browser.runtime.sendMessage({
+    const result = unwrapClearResponse(await extensionApi.runtime.sendMessage({
       action: "clear-domains",
       domains: [domain]
-    });
+    }));
     btn.classList.remove("clearing");
     btn.classList.add("done");
     btn.textContent = "✓";
-    const msg = `Cleared ${result.cookieCount} cookie(s) for ${domain}`;
-    showStatus(msg, "success");
+    let msg = `Cleared ${result.cookieCount} cookie(s) + site data for ${domain}.`;
+    if (result.errorCount > 0) {
+      msg += ` (${result.errorCount} error(s))`;
+    }
+    showStatus(msg, result.errorCount > 0 ? "error" : "success");
     setTimeout(() => { btn.classList.remove("done"); btn.textContent = "Clear"; }, 2000);
   } catch (e) {
     btn.classList.remove("clearing");
     btn.textContent = "Clear";
-    showStatus("Failed to clear " + domain, "error");
+    showStatus(e.message || ("Failed to clear " + domain), "error");
   }
 }
 
@@ -133,17 +147,17 @@ async function clearAllDomainsAction() {
   clearAllBtn.disabled = true;
   clearAllBtn.textContent = "Clearing…";
   try {
-    const result = await browser.runtime.sendMessage({
+    const result = unwrapClearResponse(await extensionApi.runtime.sendMessage({
       action: "clear-domains",
       domains: domains
-    });
+    }));
     let msg = `Cleared ${result.cookieCount} cookie(s) + site data from ${domains.length} domain(s).`;
     if (result.errorCount > 0) {
       msg += ` (${result.errorCount} error(s))`;
     }
     showStatus(msg, result.errorCount > 0 ? "error" : "success");
   } catch (e) {
-    showStatus("Failed to clear domains.", "error");
+    showStatus(e.message || "Failed to clear domains.", "error");
   }
   clearAllBtn.textContent = "Clear All";
   clearAllBtn.disabled = false;
@@ -195,7 +209,7 @@ function importDomains(file) {
 
 async function updateHotkeyDisplay() {
   try {
-    const commands = await browser.commands.getAll();
+    const commands = await extensionApi.commands.getAll();
     const clearCmd = commands.find(c => c.name === "clear-cookies");
     if (clearCmd && clearCmd.shortcut) {
       document.getElementById("hotkey-display").textContent = clearCmd.shortcut;

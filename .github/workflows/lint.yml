@@ -16,3 +16,6 @@ jobs:
 
       - name: Lint extension
         run: npx web-ext@latest lint --self-hosted
+
+      - name: Build Chromium package
+        run: node scripts/build-chromium-package.js /tmp/chromium-artifacts
